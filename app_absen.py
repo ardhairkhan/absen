@@ -1,8 +1,23 @@
 # app_absen.py
 import streamlit as st
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 import pandas as pd
+
+# ============ SET TIMEZONE JAKARTA (WIB) ============
+# WIB = GMT+7
+WIB = timezone(timedelta(hours=7))
+
+def waktu_sekarang():
+    """Dapatkan waktu sekarang dalam timezone WIB"""
+    return datetime.now(WIB)
+
+def tanggal_sekarang():
+    return waktu_sekarang().strftime("%Y-%m-%d")
+
+def jam_sekarang():
+    return waktu_sekarang().strftime("%H:%M:%S")
+# ====================================================
 
 # Konfigurasi halaman
 st.set_page_config(page_title="Absen Teman-Teman", page_icon="📋")
@@ -42,8 +57,8 @@ def get_all_teman():
 def absen_masuk(nama, status='Hadir'):
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
-    today = datetime.now().strftime("%Y-%m-%d")
-    jam = datetime.now().strftime("%H:%M:%S")
+    today = tanggal_sekarang()
+    jam = jam_sekarang()
     
     c.execute("SELECT * FROM absensi WHERE nama=? AND tanggal=?", (nama, today))
     if c.fetchone():
@@ -60,8 +75,8 @@ def absen_masuk(nama, status='Hadir'):
 def absen_pulang(nama):
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
-    today = datetime.now().strftime("%Y-%m-%d")
-    jam = datetime.now().strftime("%H:%M:%S")
+    today = tanggal_sekarang()
+    jam = jam_sekarang()
     
     c.execute("""UPDATE absensi SET jam_pulang=? WHERE nama=? AND tanggal=? AND jam_pulang IS NULL""",
               (jam, nama, today))
@@ -71,7 +86,7 @@ def absen_pulang(nama):
 
 def get_status_hari_ini(nama, tanggal=None):
     if tanggal is None:
-        tanggal = datetime.now().strftime("%Y-%m-%d")
+        tanggal = tanggal_sekarang()
     
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
@@ -107,7 +122,7 @@ def hapus_teman(teman_id):
 
 def hitung_keterlambatan(jam_masuk):
     try:
-        if not jam_masuk:
+        if not jam_masuk or jam_masuk == 'None':
             return 0
 
         jam_masuk = str(jam_masuk)
@@ -160,12 +175,12 @@ def absen_harian():
     
     col_tgl, col_jam = st.columns(2)
     with col_tgl:
-        today = datetime.now().strftime("%Y-%m-%d")
+        today = tanggal_sekarang()
         tanggal_pilih = st.date_input("Pilih Tanggal", datetime.strptime(today, "%Y-%m-%d"))
         tanggal_str = tanggal_pilih.strftime("%Y-%m-%d")
     
     with col_jam:
-        st.write(f"**Jam:** {datetime.now().strftime('%H:%M:%S')}")
+        st.write(f"**Jam:** {jam_sekarang()} (WIB)")
     
     st.markdown("---")
     
